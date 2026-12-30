@@ -48,7 +48,8 @@ export class LightRig {
     u.rain.value=rain
     u.damp.value=wetness
     u.rainCloud.value=cover
-    const a=this.style==='sunset'?1:this.style==='journey'?smooth(12500,23500,d):0
+    const goldenIntro=this.style==='journey'?0.32*(1-smooth(2400,4200,d)):0
+    const a=this.style==='sunset'?1:this.style==='journey'?Math.max(goldenIntro,smooth(12500,23500,d)):0
     const az=-.536
     const h=mix(.206,.062,a)
     u.canopySample.value.set(0,0)

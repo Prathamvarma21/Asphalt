@@ -8,6 +8,8 @@ import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
 import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours} from './motor.js'
+import {roster} from './vehicles.js'
+import {hasAsset} from './asset.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
@@ -43,32 +45,32 @@ function drawRoute(s,imperial,bookmark){
   points.forEach(([x,y])=>c.lineTo(x,y))
   c.lineTo(W-23,182);c.closePath()
   const g=c.createLinearGradient(0,31,0,H)
-  g.addColorStop(0,'#DFFF3656');g.addColorStop(1,'#DFFF3602');c.fillStyle=g;c.fill()
+  g.addColorStop(0,'#E11D4866');g.addColorStop(1,'#E11D4806');c.fillStyle=g;c.fill()
   // Bars beneath the longitudinal elevation profile share the portal
   // and abutment stations of the actual road meshes.
-  for(const [list,tint] of [[bridges,'#84d5eaad'],[tunnels,'#dadfda7a']]){
+  for(const [list,tint] of [[bridges,'#ffffff99'],[tunnels,'#ff8fa388']]){
     c.fillStyle=tint
     for(const [a,b] of list)c.fillRect(23+a*(W-46)/LENGTH,171,(b-a)*(W-46)/LENGTH,6)
   }
   c.lineJoin='round'
   c.lineWidth=5.1
   const p=Math.round(480*s.d/LENGTH)
-  for(const [color,arr] of [['#fff9',points],['#DFFF36',points.slice(0,p+1)]]){
+  for(const [color,arr] of [['#ffffff55',points],['#E11D48',points.slice(0,p+1)]]){
     c.strokeStyle=color;c.beginPath();arr.forEach(([x,y])=>c.lineTo(x,y));c.stroke()
   }
   for(let j=0;j<=6;j++){
     const [x,y]=points[j*80]
-    c.fillStyle=j*80<=p?'#DFFF36':'#eee';c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fill()
+    c.fillStyle=j*80<=p?'#E11D48':'#fff';c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fill()
     c.font='21px Bahnschrift,Arial';c.textAlign='center';c.fillText(imperial?(4*j*.621371).toFixed(j===0?0:1):String(4*j),x,214)
   }
   if(bookmark){
     const [x,y]=points[Math.round(480*bookmark/LENGTH)]
-    c.strokeStyle='#81f3e7';c.lineWidth=4
+    c.strokeStyle='#ffffff';c.lineWidth=4
     c.beginPath();c.moveTo(x,y-12);c.lineTo(x+12,y);c.lineTo(x,y+12);c.lineTo(x-12,y);c.closePath();c.stroke()
   }
   const [x,y]=points[p]
-  c.strokeStyle='#efffa8';c.lineWidth=4;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()
-  c.fillStyle='#DFFF36';c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
+  c.strokeStyle='#ffffff';c.lineWidth=4;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()
+  c.fillStyle='#E11D48';c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
   c.restore()
 }
 export class Menu {
@@ -165,7 +167,7 @@ export class Menu {
     const event=s.racing||s.competing
     const labelsMap={pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',licenses:'Licenses',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
-    const car=lineup[s.carId]
+    const car=roster[s.carId]??roster[0]
     const mark=this.app.journey.option(s)
     const bookmark=mark?row('bookmark','Saved drive','pin',km(mark/1000)):''
     const times=s.sectorTimes.length?row('splits','Sector times','flag'):''
@@ -191,10 +193,10 @@ export class Menu {
       footer=hints(['back','Back','Esc'])
     }
     if(this.page==='licenses'){
-      body='<div class="stack"><div class="kicker">ASPHALT ECHO &nbsp; / &nbsp; Open-Source Notices</div>'+
-        '<div class="subhead">Foundation &amp; Libraries</div>'+
-        stats([['Strada Foundation (commit 737ca5e)','MIT License'],['Three.js (v0.180.0)','MIT License'],['Original ASPHALT ECHO Assets','Project License']])+
-        '<div class="detail">MIT License — Copyright (c) 2026 Leonxlnx and Strada contributors.<br><br>Three.js — The MIT License, Copyright © 2010–2025 three.js authors.<br><br>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the full MIT permission and warranty conditions preserved in LICENSE, THREE-LICENSE.txt, and THIRD_PARTY_LICENSES.md.</div></div>'
+      body='<div class="stack"><div class="kicker">ASPHALT ECHO &nbsp; / &nbsp; Open-Source &amp; Asset Notices</div>'+
+        '<div class="subhead">Foundation, Libraries &amp; 3D Assets</div>'+
+        stats([['Strada Foundation (commit 737ca5e)','MIT License'],['Three.js (v0.180.0)','MIT License'],['2024 Porsche 992 GT3 R · Dave Love','CC-BY-4.0'],['2026 Red Bull RB22 · Dave Love','CC-BY-4.0'],['Aventador SVJ · VTDAT23','CC-BY-4.0']])+
+        '<div class="detail">MIT License — Copyright (c) 2026 Leonxlnx and Strada contributors.<br><br>Three.js — The MIT License, Copyright © 2010–2025 three.js authors.<br><br>3D Vehicle GLBs: CC BY 4.0 via Sketchfab authors Dave Love &amp; VTDAT23. Full terms, permission notices, and commercial trademark disclosures are preserved in LICENSE, THREE-LICENSE.txt, and THIRD_PARTY_LICENSES.md.</div></div>'
       footer=hints(['back','Back','Esc'])
     }
     if(this.page==='settings'){
@@ -210,18 +212,18 @@ export class Menu {
       footer=hints(['decrease','Less','←'],['increase','More','→'],['back','Back','Esc'])
     }
     if(this.page==='garage'){
-      const paint=p.paints[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
+      const paint=this.app.paintOf(s.carId)
+      body='<div class="stack"><div class="kicker">'+(s.carId>=3?'ASPHALT ECHO GARAGE':'Verona')+' &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-       lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
+       roster.map((v,i)=>[v,i]).filter(([v])=>!v.modelUrl||hasAsset(v.modelUrl)).map(([v,i])=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
        row('workshop','Customise','tune',icon('arrow',15))+'</div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='workshop'){
-      const paint=p.paints[s.carId]
-      const order=p.designs[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+colours[paint][0]+(order[0]===2?' &nbsp; Nº '+raceNumbers[s.carId]:'')+'</div>'+
+      const paint=this.app.paintOf(s.carId)
+      const order=this.app.designOf(s.carId)
+      body='<div class="stack"><div class="kicker">'+(s.carId>=3?'ASPHALT ECHO GARAGE':'Verona')+' &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+colours[paint][0]+(order[0]===2?' &nbsp; Nº '+(raceNumbers[s.carId]??'06'):'')+'</div>'+
         '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
         adjust('repaint','Colour',colours[paint][0])+
         designOptions.map((choices,i)=>adjust('order-'+i,['Livery','Finish','Wheels'][i],choices[order[i]])).join('')+
@@ -362,7 +364,7 @@ export class Menu {
     if(name==='increase'||name==='decrease'){
       const right=name==='increase'
       if(this.page==='garage'){
-        this.act('paint-'+((p.paints[s.carId]+colours.length+(right?1:-1))%colours.length))
+        this.act('paint-'+((app.paintOf(s.carId)+colours.length+(right?1:-1))%colours.length))
       }else if(this.page==='photo'){
         this.orbit.azimuth+=right?.139:-.139;limitView(this.orbit);app.invalidate()
       }else if(this.page==='settings'||this.page==='workshop'&&this.items[this.index]?.dataset.action!=='factory')this.act('select',right?1:-1)
@@ -432,18 +434,21 @@ export class Menu {
     if(name==='factory'||name==='repaint'||name.startsWith('order-')){
       const id=s.carId
       if(name==='factory'){
-        p.designs[id]=designFor()
-        p.paints[id]=lineup[id].tint
+        const fresh=designFor()
+        if(id<lineup.length)p.designs[id]=fresh
+        else app.designOf(id).splice(0,3,...fresh)
+        app.setPaintOf(id,roster[id].tint)
       }else if(name==='repaint'){
-        p.paints[id]=(p.paints[id]+step+colours.length)%colours.length
+        app.setPaintOf(id,(app.paintOf(id)+step+colours.length)%colours.length)
       }else{
         const slot=Number(name.slice(6)),n=designOptions[slot].length
-        p.designs[id][slot]=(p.designs[id][slot]+step+n)%n
+        const target=app.designOf(id)
+        target[slot]=(target[slot]+step+n)%n
       }
       app.setPaint();this.build();return
     }
     if(name.startsWith('paint-')){
-      p.paints[s.carId]=Number(name.slice(6))
+      app.setPaintOf(s.carId,Number(name.slice(6)))
       app.setPaint();this.build();return
     }
     if(name.startsWith('site-')){

@@ -30,12 +30,13 @@ export function dial(limit=7850){
   }
   const track=path(startAngle,stop,122)
   return '<svg class="rpm" viewBox="0 0 264 264" fill="none" aria-hidden="true">'+
-    mark(track,'#10171c55',4.2)+mark(track,'#fafbf685',1.25)+
-    mark(path(angle,stop,122),'#ff4e3b',3.65)+
-    '<path id="rpmPath" d="'+track+'" pathLength="100" stroke="#fff" stroke-dasharray="0 100" stroke-width="3.1"/>'+
-    mark(minor,'#f9f9f7a8',.845)+mark(mid,'#fcfcfbd4',1.13)+mark(major,'#fff',1.85)+mark(red,'#ff7461',1.28)+
-    '<g text-anchor="middle" font-size="15.3" font-weight="350">'+text+'</g>'+
-    '<g id="needle"><path d="M129.8 3.2H134.2L133.35 26 132 34 130.65 26Z" fill="#DFFF36" stroke="#111315" stroke-opacity=".45" stroke-width=".58"/></g></svg>'
+    '<circle cx="132" cy="132" r="127" stroke="#ffffff26" stroke-width="1.2"/>'+
+    mark(track,'#090a0d99',6.2)+mark(track,'#ffffff38',1.6)+
+    mark(path(angle,stop,122),'#E11D48',4.6)+
+    '<path id="rpmPath" d="'+track+'" pathLength="100" stroke="#FFFFFF" stroke-dasharray="0 100" stroke-width="3.6"/>'+
+    mark(minor,'#ffffff7a',.9)+mark(mid,'#ffffffcc',1.3)+mark(major,'#ffffff',2.1)+mark(red,'#E11D48',1.7)+
+    '<g text-anchor="middle" font-size="14.5" font-weight="600">'+text+'</g>'+
+    '<g id="needle"><path d="M129.6 2.5H134.4L133.4 26 132 36 130.6 26Z" fill="#E11D48" stroke="#FFFFFF" stroke-opacity=".85" stroke-width=".7"/></g></svg>'
 }
 // The open shapes keep interior counters clear even at low resolution.
 // Widths, baselines and curved overshoots are optical, not font-dependent.

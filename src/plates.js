@@ -2,15 +2,15 @@
 // full-screen textures. The game starts the instant WebGL is ready.
 import {asset} from './asset.js'
 export const plates=[
-  [2,'Starting grid','Lago di Sera',.47],
-  [8,'Verona Falco R','Passo delle Aquile',.73],
-  [5,'Verona Corsa 6S','Passo delle Aquile',.50],
-  [1,'Verona Falco R','Passo delle Aquile',.42],
-  [3,'Verona Corsa 6S','Passo delle Aquile',.56],
-  [6,'Verona Strale 82','Passo delle Aquile',.50],
-  [7,'Verona Falco R','Passo delle Aquile',.54],
-  [4,'Verona Corsa 6S','Passo delle Aquile',.57],
-  [9,'Verona Falco R','Passo delle Aquile',.51]
+  [2,'Porsche 992 GT3 R','Lago di Sera',.47],
+  [8,'Red Bull RB22','Passo delle Aquile',.73],
+  [5,'Aventador SVJ','Passo Sera Summit',.50],
+  [1,'Dolomites Corridor','Lago di Sera',.42],
+  [3,'Corsa 6S','Val di Rocca',.56],
+  [6,'Strale 82','San Luca',.50],
+  [7,'Falco R','Bosco Verde',.54],
+  [4,'Apex Telemetry','Costa d’Oro',.57],
+  [9,'Asphalt Echo','Punta Stella',.51]
 ]
 const key='strada-passo-sera-plates'
 export function showPlates(loader){

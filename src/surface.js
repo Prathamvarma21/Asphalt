@@ -139,8 +139,11 @@ void main(){
   float pool=exp(-.094*sq(lane-2.42));
   amb+=max(paint,vec3(0.))*(.264+.511*lampPhase)*(.39+.61*pool);
   vec3 sunColor=keyLight*(.32+.41*max(0.,dot(norm,sun)));
-  vec3 base=mix(vec3(.321,.317,.318),vec3(.373,.347,.309),sideGutter);
-  base+=large*.159+fine*.285;
+  vec3 base=mix(vec3(.298,.298,.305),vec3(.365,.342,.306),sideGutter);
+  base+=large*.159+fine*.302;
+  float crackField=abs(sin(d*.31+shape.x*5.2)+.65*cos(lane*1.45+top.g*4.7));
+  float hairline=1.-smoothstep(.018,.075,crackField);
+  base*=1.-.18*hairline*(1.-shoulder);
   base*=1.-.091*wear-.19*moisture-.16*puddle;
   base-=top.a*.131;
   // Worn thermoplastic paint with antialiased edges and intermittent centre line.
@@ -151,7 +154,7 @@ void main(){
   float stripe=1.-smoothstep(.05-fw*.45,.062+fw*.57,x);
   float lines=max(edge,stripe*broken);
   lines*=smoothstep(-.44,-.16,fine+.41*large-top.a*.57);
-  base=mix(base,vec3(.812,.79,.719)+grain*.29,lines*.83);
+  base=mix(base,vec3(.882,.866,.812)+grain*.24,lines*.89);
   // Depth and footprint of the deck combs are tied to the same bay
   // survey used for axle impulses and the two close-spaced audio taps.
   float spanAA=clamp(fwidth(d),.001,.53);
@@ -327,13 +330,17 @@ void main(){
   float colony=edge*wall*shelter*(1.-alpine);
   float m=smoothstep(.503,.817,shelf+.13*ravine+.226*colony);
   float moss=smoothstep(.59,.75,seam.g+.22*(rock.b-.52)+.22*channel);
-  vec3 grass=mix(vec3(.107,.117,.037),vec3(.287,.327,.105),sat(stone.a+large.r*.6-.33));
+  float showcase=1.-smoothstep(2400.,3200.,coord.y);
+  vec3 grass=mix(vec3(.112,.132,.041),vec3(.31,.355,.118),sat(stone.a+large.r*.6-.33));
+  grass=mix(grass,grass*vec3(.98,1.12,.92),showcase*.55);
   grass+=.335*detail+.206*fine;
   // Shallow hollows trap copper leaf litter, patches of scree and pine duff.
   float litter=smoothstep(.41,.736,large.b*.601+rock.a*.399+.34*fine)*forest;
   grass=mix(grass,vec3(.247,.17,.092)+.41*detail+.29*fine,litter*.74);
   vec3 sand=vec3(.287,.253,.209)+detail*.275+fine*.38;
   vec3 granite=mix(vec3(.192,.211,.228),vec3(.571,.492,.398),exposed);
+  vec3 dolomite=mix(vec3(.42,.39,.34),vec3(.74,.69,.61),exposed);
+  granite=mix(granite,dolomite,showcase*.72);
   granite+=detail*.612+.31*fine;
   granite*=1.-.281*strata-.31*channel;
   vec3 calcite=vec3(.397,.389,.348)*(.788+.597*seam.g+.638*fine);

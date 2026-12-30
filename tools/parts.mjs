@@ -1,6 +1,6 @@
 // Cost of each visible set of meshes. Use a short run on an idle computer.
-import {chromium} from 'playwright'
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--use-angle=d3d11','--enable-webgl-developer-extensions']})
+import {launchBrowser} from './browser-launch.mjs'
+const browser=await launchBrowser({extraArgs:['--enable-webgl-developer-extensions']})
 try{
   const p=await browser.newPage({viewport:{width:1540,height:868}})
   p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,2000))})

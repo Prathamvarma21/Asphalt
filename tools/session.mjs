@@ -1,7 +1,7 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+const browser=await launchBrowser({extraArgs:['--disable-background-timer-throttling','--disable-renderer-backgrounding']})
 const w=Number(process.env.W||1580),h=Number(process.env.H||890)
 const errors=[]
 const keyWait=Number(process.env.DELAY||160)

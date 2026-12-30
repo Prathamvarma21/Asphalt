@@ -1,9 +1,9 @@
 // Exercise the wet and dry effects with deterministic timed positions. Use
 // the production physics suite for collisions, this tool inspects the image.
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 import {mkdir} from 'node:fs/promises'
 import assert from 'node:assert/strict'
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--use-angle=d3d11']})
+const browser=await launchBrowser()
 const errors=[]
 const w=Number(process.env.W||1376),h=Number(process.env.H||774)
 await mkdir('temp/trails',{recursive:true})

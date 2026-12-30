@@ -5,14 +5,11 @@
  * HANDS=1 enables driving gloves, PROFILE=1 times four draws.
  * The editable Blender instruments use tools/cockpit-layout.mjs independently.
  */
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 import {mkdir} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 await mkdir('temp',{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true,args:[
-  '--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11',
-  '--disable-background-timer-throttling','--disable-renderer-backgrounding'
-]})
+const browser=await launchBrowser({extraArgs:['--disable-background-timer-throttling','--disable-renderer-backgrounding']})
 const width=Number(process.env.W||1580),height=Number(process.env.H||890)
 const opts={hands:process.env.HANDS==='1',hud:process.env.HUD==='1'}
 const tag=(process.env.TAG||'').replace(/[^A-Za-z0-9_-]/g,'')

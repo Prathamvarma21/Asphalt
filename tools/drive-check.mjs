@@ -1,6 +1,6 @@
 // A single temporary silent Chrome profile. The default checks the packaged
 // file, and the optional WEBSITE checks a published copy from a fresh session.
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 import {pathToFileURL} from 'node:url'
 import {mkdir,writeFile} from 'node:fs/promises'
 import path from 'node:path'
@@ -10,7 +10,7 @@ const web=process.env.WEBSITE?new URL(process.env.WEBSITE):null
 const out=path.resolve('temp',process.env.CHECK||'drive-check')
 await mkdir(out,{recursive:true})
 const result={started:new Date(),version:1,freeGB:+(os.freemem()/2**30).toFixed(2),captures:{},errors:[],warnings:[]}
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--mute-audio','--use-angle=d3d11']})
+const browser=await launchBrowser({extraArgs:['--mute-audio']})
 let timeout
 try{
   timeout=setTimeout(()=>{result.errors.push('Time budget exceeded');void browser.close()},web?129000:82000)

@@ -1,5 +1,5 @@
-import {chromium} from 'playwright'
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
+import {launchBrowser} from './browser-launch.mjs'
+const browser=await launchBrowser()
 try{
   const p=await browser.newPage({viewport:{width:1250,height:690}})
   p.on('console',m=>console.log(m.text()))

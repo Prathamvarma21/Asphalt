@@ -1,8 +1,8 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 
 // Render only requested instants. Intermediate particle steps are CPU-only.
 // Example: node tools/damage-preview.mjs front:0.21:chase rear:7:rear scrape:0.1:side
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
+const browser=await launchBrowser()
 const width=Number(process.env.W||1152),height=Number(process.env.H||648)
 const url=(process.env.HOST||'http://127.0.0.1:5183')+'/damage-view.html'
 const args=process.argv.slice(2)

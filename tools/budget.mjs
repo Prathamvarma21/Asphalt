@@ -1,6 +1,6 @@
 // GPU workload by render target, including secondary reflections.
-import {chromium} from 'playwright'
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+import {launchBrowser} from './browser-launch.mjs'
+const browser=await launchBrowser({extraArgs:['--disable-background-timer-throttling','--disable-renderer-backgrounding']})
 const w=Number(process.env.W||1580),h=Number(process.env.H||890)
 try{
   const p=await browser.newPage({viewport:{width:w,height:h}})

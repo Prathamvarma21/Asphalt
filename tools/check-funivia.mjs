@@ -313,9 +313,8 @@ async function verify(){
 }
 
 async function capture(tokens){
-  const {chromium}=await import('playwright')
-  const browser=await chromium.launch({channel:'chrome',headless:true,
-    args:['--enable-gpu','--use-angle=d3d11','--renderer-process-limit=1']})
+  const {launchBrowser}=await import('./browser-launch.mjs')
+  const browser=await launchBrowser({extraArgs:['--renderer-process-limit=1']})
   try{
     await mkdir('temp',{recursive:true})
     const width=+(process.env.W||1088),height=+(process.env.H||612)

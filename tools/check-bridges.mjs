@@ -126,8 +126,8 @@ async function verify(){
   console.log('Geometry verified',{total,distant,maxTri,maxActive,maxCalls,decode_ms:Math.round(elapsed)})
 }
 async function inspect(input){
-  const {chromium}=await import('playwright')
-  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--use-angle=d3d11']})
+  const {launchBrowser}=await import('./browser-launch.mjs')
+  const browser=await launchBrowser()
   try{
     await mkdir('temp',{recursive:true})
     const width=+(process.env.W||1416),height=+(process.env.H||798)

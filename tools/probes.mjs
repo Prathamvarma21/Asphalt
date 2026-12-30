@@ -1,6 +1,6 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 import {writeFile} from 'node:fs/promises'
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
+const browser=await launchBrowser()
 try{
   const p=await browser.newPage({viewport:{width:1366,height:768}})
   p.on('console',m=>{if(!m.text().includes('vite'))console.log(m.text().slice(0,875))})

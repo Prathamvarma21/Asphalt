@@ -181,8 +181,8 @@ if(mode==='survey'){
     console.log(d,l,!!orbit,aspect,'tower',xy[0].join(','),xy[1].join(','),'sun',xy.at(-1).join(','),'trees and gate x',xy.slice(2,-1).map(pair=>pair[0]).join(','))
   }
 }else{
-  const {chromium}=await import('playwright')
-  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
+  const {launchBrowser}=await import('./browser-launch.mjs')
+  const browser=await launchBrowser()
   try{
     const viewport={width:Number(process.env.W||1580),height:Number(process.env.H||890)}
     const page=await browser.newPage({viewport})

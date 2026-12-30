@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 
 // Exercise the actual fixed-step physics and event path. No frame loop runs
 // in studio mode. Intermediate steps do not issue WebGL draw calls.
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
+const browser=await launchBrowser()
 const width=Number(process.env.W||1152),height=Number(process.env.H||648)
 const url=(process.env.HOST||'http://127.0.0.1:5183')+'/?test=1'
 try{

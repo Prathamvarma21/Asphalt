@@ -1,5 +1,6 @@
 // Playwright runs a short bounded photometric and frame-time survey. Do
 // not use --disable-frame-rate-limit; the target is delivery to the screen.
+import {launchBrowser,browserArgs} from './browser-launch.mjs'
 import {chromium} from 'playwright'
 import {writeFile,mkdir} from 'node:fs/promises'
 import os from 'node:os'
@@ -8,7 +9,7 @@ const frames=Number(process.env.FRAMES||72)
 const samples=process.argv.slice(2)
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const label=process.env.NAME||'profile'
-const args=['--enable-gpu','--use-angle=d3d11','--disable-background-timer-throttling','--disable-renderer-backgrounding']
+const args=browserArgs(['--disable-background-timer-throttling','--disable-renderer-backgrounding'])
 if(process.env.STAGES)args.push('--enable-webgl-developer-extensions')
 const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',headless:true,args})
 const errors=[]

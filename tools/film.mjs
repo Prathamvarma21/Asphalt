@@ -1,5 +1,6 @@
 // Capture the client renderer in fixed time. One isolated, muted browser,
 // one frame in transit, one encoder. No screenshots of the desktop.
+import {launchBrowser,browserArgs} from './browser-launch.mjs'
 import {chromium} from 'playwright'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
@@ -73,9 +74,7 @@ await once(server,'listening')
 base=new URL('http://127.0.0.1:'+server.address().port)
 const errors=[]
 async function setup(){
-  const browser=await chromium.launch({channel:'chrome',headless:true,timeout:65000,args:[
-    '--enable-gpu','--mute-audio','--use-angle=d3d11','--disable-background-networking'
-  ]})
+  const browser=await chromium.launch({channel:'chrome',headless:true,timeout:65000,args:browserArgs(['--mute-audio','--disable-background-networking'])})
   try{
     const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})
     await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/,route=>{

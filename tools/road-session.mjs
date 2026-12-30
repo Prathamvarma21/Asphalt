@@ -1,6 +1,6 @@
 // Optional, explicitly requested in-engine review. One silent, temporary
 // isolated profile per run. Never takes control of a user's own game.
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser-launch.mjs'
 import {inspectDrive} from './road-profile.mjs'
 import {pathToFileURL} from 'node:url'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
@@ -14,7 +14,7 @@ assert(viewport.width>=320&&viewport.height>=300&&viewport.width*viewport.height
 assert(os.freemem()>9*2**30,'Low free memory, skip graphics checks')
 await mkdir(out,{recursive:true})
 const result={started:new Date(),version:2,viewport,shots:{},errors:[],warnings:[]}
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--mute-audio','--use-angle=d3d11']})
+const browser=await launchBrowser({extraArgs:['--mute-audio']})
 let timeout
 try{
   timeout=setTimeout(()=>{result.errors.push('Time budget exceeded');void browser.close()},76000)

@@ -43,7 +43,7 @@ function drawRoute(s,imperial,bookmark){
   points.forEach(([x,y])=>c.lineTo(x,y))
   c.lineTo(W-23,182);c.closePath()
   const g=c.createLinearGradient(0,31,0,H)
-  g.addColorStop(0,'#ffb51256');g.addColorStop(1,'#ffb51202');c.fillStyle=g;c.fill()
+  g.addColorStop(0,'#DFFF3656');g.addColorStop(1,'#DFFF3602');c.fillStyle=g;c.fill()
   // Bars beneath the longitudinal elevation profile share the portal
   // and abutment stations of the actual road meshes.
   for(const [list,tint] of [[bridges,'#84d5eaad'],[tunnels,'#dadfda7a']]){
@@ -53,12 +53,12 @@ function drawRoute(s,imperial,bookmark){
   c.lineJoin='round'
   c.lineWidth=5.1
   const p=Math.round(480*s.d/LENGTH)
-  for(const [color,arr] of [['#fff9',points],['#ffb512',points.slice(0,p+1)]]){
+  for(const [color,arr] of [['#fff9',points],['#DFFF36',points.slice(0,p+1)]]){
     c.strokeStyle=color;c.beginPath();arr.forEach(([x,y])=>c.lineTo(x,y));c.stroke()
   }
   for(let j=0;j<=6;j++){
     const [x,y]=points[j*80]
-    c.fillStyle=j*80<=p?'#ffb512':'#eee';c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fill()
+    c.fillStyle=j*80<=p?'#DFFF36':'#eee';c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fill()
     c.font='21px Bahnschrift,Arial';c.textAlign='center';c.fillText(imperial?(4*j*.621371).toFixed(j===0?0:1):String(4*j),x,214)
   }
   if(bookmark){
@@ -67,8 +67,8 @@ function drawRoute(s,imperial,bookmark){
     c.beginPath();c.moveTo(x,y-12);c.lineTo(x+12,y);c.lineTo(x,y+12);c.lineTo(x-12,y);c.closePath();c.stroke()
   }
   const [x,y]=points[p]
-  c.strokeStyle='#ffd854';c.lineWidth=4;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()
-  c.fillStyle='#ffb512';c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
+  c.strokeStyle='#efffa8';c.lineWidth=4;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()
+  c.fillStyle='#DFFF36';c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
   c.restore()
 }
 export class Menu {
@@ -163,7 +163,7 @@ export class Menu {
   build(){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',licenses:'Licenses',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=lineup[s.carId]
     const mark=this.app.journey.option(s)
@@ -177,7 +177,7 @@ export class Menu {
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         bookmark+row('route','Route map','pin')+challenge+times+
-        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('licenses','Licenses','info')+'</nav>'
       footer=hints(['select','Select','Enter'],['resume','Resume','Esc'])
       if(matchMedia('(pointer:coarse)').matches){
         const shortcuts=[['repairDrive','Repair','R']]
@@ -188,6 +188,13 @@ export class Menu {
     if(this.page==='controls'){
       const keys=[['Accelerate',['W','↑']],['Brake / Reverse',['S','↓']],['Steer',['A','D','←','→']],['Handbrake',['Space']],['Paddles down / up',['Z','X']],['Recover & repair',['R']],['Camera',['C']],['Look left / right',['Q','E']],['Look back',['B']],['Cruise',['V']],['Photo mode',['P']],['Toggle HUD',['H']],['Sound / Next song',['M','N']],['Fullscreen',['F']],['Pause',['Esc']]]
       body='<div class="stack">'+stats(keys.map(([name,keys])=>[name,keys.map(v=>'<kbd>'+v+'</kbd>').join('')]))+'<div class="detail">Controller · Left stick to steer. Triggers for throttle and brake. Right stick to look around or pull it down to look back. LB and RB shift in Paddles mode. A for the handbrake, Y for camera, X for recovery and Menu to pause. In Photo mode, press C to cycle through three exterior views and four cabin views. Use F and G or LB and RB for aperture and focus.</div></div>'
+      footer=hints(['back','Back','Esc'])
+    }
+    if(this.page==='licenses'){
+      body='<div class="stack"><div class="kicker">ASPHALT ECHO &nbsp; / &nbsp; Open-Source Notices</div>'+
+        '<div class="subhead">Foundation &amp; Libraries</div>'+
+        stats([['Strada Foundation (commit 737ca5e)','MIT License'],['Three.js (v0.180.0)','MIT License'],['Original ASPHALT ECHO Assets','Project License']])+
+        '<div class="detail">MIT License — Copyright (c) 2026 Leonxlnx and Strada contributors.<br><br>Three.js — The MIT License, Copyright © 2010–2025 three.js authors.<br><br>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the full MIT permission and warranty conditions preserved in LICENSE, THREE-LICENSE.txt, and THIRD_PARTY_LICENSES.md.</div></div>'
       footer=hints(['back','Back','Esc'])
     }
     if(this.page==='settings'){

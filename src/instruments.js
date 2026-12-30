@@ -35,7 +35,7 @@ export function dial(limit=7850){
     '<path id="rpmPath" d="'+track+'" pathLength="100" stroke="#fff" stroke-dasharray="0 100" stroke-width="3.1"/>'+
     mark(minor,'#f9f9f7a8',.845)+mark(mid,'#fcfcfbd4',1.13)+mark(major,'#fff',1.85)+mark(red,'#ff7461',1.28)+
     '<g text-anchor="middle" font-size="15.3" font-weight="350">'+text+'</g>'+
-    '<g id="needle"><path d="M129.8 3.2H134.2L133.35 26 132 34 130.65 26Z" fill="#ffb951" stroke="#2b170e" stroke-opacity=".31" stroke-width=".58"/></g></svg>'
+    '<g id="needle"><path d="M129.8 3.2H134.2L133.35 26 132 34 130.65 26Z" fill="#DFFF36" stroke="#111315" stroke-opacity=".45" stroke-width=".58"/></g></svg>'
 }
 // The open shapes keep interior counters clear even at low resolution.
 // Widths, baselines and curved overshoots are optical, not font-dependent.

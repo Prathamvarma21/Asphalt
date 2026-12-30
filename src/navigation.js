@@ -1,7 +1,7 @@
 import {clamp,roadPoint,heading,LENGTH,STAGE,CHUNK} from './route.js'
 
 const TAU=Math.PI*2
-const gold='#ffc353'
+const gold='#DFFF36'
 const rgb=(r,g,b,a)=>'rgba('+[r,g,b,a].join(',')+')'
 
 // Cache the full route ribbon in world coordinates. Only the leading
@@ -69,7 +69,7 @@ export function compass(canvas,chart){
     }
     if(LENGTH-d<558)c.lineTo(...projection(LENGTH))
     c.lineWidth=4.73;c.strokeStyle=gold;c.stroke()
-    c.lineWidth=1.98;c.strokeStyle='#ffdf86';c.stroke()
+    c.lineWidth=1.98;c.strokeStyle='#f4ffaa';c.stroke()
     for(const t of s.nearby){
       if(!t.active||Math.abs(t.d-d)>564)continue
       const [x,y]=projection(t.d,t.l)

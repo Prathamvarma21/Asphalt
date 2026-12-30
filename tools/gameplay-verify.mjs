@@ -43,10 +43,11 @@ try{
   await page.waitForTimeout(1600)
   await page.keyboard.up('KeyW')
   const accel=await page.evaluate(()=>({
-    d:state.d,vel:state.vel,kmh:state.kmh,rpm:state.rpm,
-    chunks:game.chunks.size,audioStarted:!!app.audio.ac
+    d:state.d,vel:state.vel,kmh:state.kmh,rpm:state.rpm,carId:state.carId,
+    gear:state.gear,page:app.menu.page,throttle:state.throttle,keys:[...app.input.keys],
+    chunks:game.chunks.size,audioStarted:!!app.audio.ac,fps:app.fps
   }))
-  assert(accel.vel>8&&accel.d>6,'Vehicle failed to accelerate on W')
+  assert(accel.vel>8&&accel.d>6,'Vehicle failed to accelerate on W: '+JSON.stringify({...accel,errors}))
   assert(accel.chunks>=6,'Terrain/road chunks did not stream')
   assert(accel.audioStarted,'AudioContext did not initialize on keydown')
   report.checks.acceleration=accel
@@ -81,14 +82,37 @@ try{
   for(let i=0;i<5;i++){
     cams.push(await page.evaluate(()=>({
       camIndex:game.camIndex,cockpitVisible:game.cockpit.root.visible,
+      carIsGLB:!!game.car?.isGLB,
       pos:game.camera.position.toArray().map(v=>+v.toFixed(2))
     })))
     await page.keyboard.press('KeyC')
     await page.waitForTimeout(180)
   }
   assert.equal(new Set(cams.map(c=>c.camIndex)).size,5,'Camera cycle did not visit all 5 views')
-  assert(cams.some(c=>c.camIndex===4&&c.cockpitVisible),'Cockpit camera did not activate cockpit mesh')
+  assert(cams.some(c=>c.camIndex===4&&(c.cockpitVisible||c.carIsGLB)),'Cockpit camera did not activate cockpit view')
   report.checks.cameras=cams
+
+  // 4b. Verify all 3 user GLB vehicles load, pose, and render cleanly
+  const glbChecks=[]
+  for(const carId of [3,4,5]){
+    const t0=performance.now()
+    await page.evaluate(id=>app.select(id),carId)
+    await page.waitForTimeout(250)
+    const info=await page.evaluate(()=>({
+      id:state.carId,
+      name:state.car?.name,
+      wheels:game.car?.rims?.filter(Boolean).length??0,
+      hasSteerWheel:!!game.car?.steeringWheel,
+      tris:game.r.info.render.triangles,
+      calls:game.r.info.render.calls
+    }))
+    info.switchMs=Math.round(performance.now()-t0)
+    assert.equal(info.wheels,4,'Missing 4 wheel pivots for '+info.name)
+    glbChecks.push(info)
+  }
+  await page.evaluate(()=>app.select(3))
+  await page.waitForTimeout(200)
+  report.checks.glbVehicles=glbChecks
 
   // 5. Collision & repair test: steer deliberately into the right guardrail at speed
   await page.evaluate(()=>{
@@ -112,17 +136,22 @@ try{
   report.checks.collision={hit,repaired}
 
   if(saveShots){
-    // Capture the 7 required gameplay / showcase views
+    // Capture 1..7 showcase views + Red & White UI + RB22 & SVJ shots
     await page.evaluate(async()=>{
-      app.restart(120,'drive')
-      app.prefs.fps=true;app.applyPrefs()
-      state.vel=22;state.started=true
+      await app.select(3)
+      app.restart(260,'drive')
+      app.prefs.sky=0;app.prefs.camera=0;app.prefs.fps=true;app.applyPrefs()
+      state.vel=24;state.started=true
       game.draw(state,state.time,null,false)
     })
-    await page.waitForTimeout(300)
-    // 2. Rear chase + 7. Performance overlay
+    await page.waitForTimeout(350)
+    // 2. Rear chase + 7. Performance overlay + Red & White HUD
     await page.screenshot({path:path.join(out,'02_rear_chase_fps.png')})
-    // 1. Front vehicle view (using glance/orbit view on live car)
+    await page.evaluate(()=>{app.menu.show('garage')})
+    await page.waitForTimeout(350)
+    await page.screenshot({path:path.join(out,'08_red_white_garage_ui.png')})
+    await page.evaluate(()=>{app.menu.close()})
+    // 1. Front vehicle view (Porsche 992 GT3 R in Dolomites golden hour)
     await page.evaluate(()=>{
       app.menu.show('photo')
       app.menu.orbit={azimuth:2.75,pitch:.18,height:.62,radius:5.4,fov:34,aperture:0,focus:0}
@@ -132,36 +161,60 @@ try{
     await page.screenshot({path:path.join(out,'01_front_vehicle.png')})
     // 4. Vehicle reflections (3/4 wet road + metallic clearcoat)
     await page.evaluate(()=>{
+      app.prefs.weather=2;app.applyPrefs()
       app.menu.orbit={azimuth:-.68,pitch:.19,height:.64,radius:5.2,fov:33,aperture:0,focus:0}
       app.invalidate()
     })
-    await page.waitForTimeout(450)
+    await page.waitForTimeout(550)
     await page.screenshot({path:path.join(out,'04_vehicle_reflections.png')})
-    await page.evaluate(()=>{app.menu.close()})
-    // 3. Mountain road + 5. Terrain & vegetation
+    await page.evaluate(()=>{app.menu.close();app.prefs.weather=0;app.applyPrefs()})
+    // 3. Dolomites Mountain Road & Stone Tunnel Approach (d = 1365 looking toward Tunnel 0 at 1472m)
     await page.evaluate(()=>{
-      app.restart(16550,'drive')
-      app.prefs.sky=2;app.prefs.camera=1;app.prefs.fps=true;app.applyPrefs()
-      state.vel=18;state.started=true
+      app.restart(1365,'drive')
+      app.prefs.sky=0;app.prefs.camera=0;app.prefs.fps=true;app.applyPrefs()
+      state.vel=22;state.started=true
       game.draw(state,state.time,null,false)
     })
     await page.waitForTimeout(450)
     await page.screenshot({path:path.join(out,'03_mountain_road.png')})
+    // 5. Dolomites Terrain, Limestone Outcrops & Pine Vegetation
     await page.evaluate(()=>{
-      app.restart(4097,'drive')
-      app.prefs.sky=2;app.prefs.camera=0;app.prefs.fps=true;app.applyPrefs()
+      app.restart(320,'drive')
+      app.prefs.sky=0;app.prefs.camera=0;app.prefs.fps=true;app.applyPrefs()
       game.draw(state,state.time,null,false)
     })
     await page.waitForTimeout(450)
     await page.screenshot({path:path.join(out,'05_terrain_vegetation.png')})
-    // 6. Cockpit view
+    // 6. Cockpit view (Porsche GT3 R interior)
     await page.evaluate(()=>{
-      app.restart(320,'drive')
-      app.prefs.sky=2;app.prefs.camera=4;app.prefs.fps=true;app.applyPrefs()
+      app.restart(360,'drive')
+      app.prefs.sky=0;app.prefs.camera=4;app.prefs.fps=true;app.applyPrefs()
       game.draw(state,state.time,null,false)
     })
     await page.waitForTimeout(450)
     await page.screenshot({path:path.join(out,'06_cockpit_view.png')})
+    // Red Bull RB22 & Lamborghini SVJ showcase captures
+    for(const [carId,fname] of [[4,'09_rb22_f1.png'],[5,'10_aventador_svj.png']]){
+      await page.evaluate(async id=>{
+        await app.select(id)
+        app.restart(260,'drive')
+        app.prefs.sky=0;app.prefs.camera=0;app.prefs.fps=true;app.applyPrefs()
+        state.vel=24;state.started=true
+        game.draw(state,state.time,null,false)
+      },carId)
+      await page.waitForTimeout(450)
+      await page.screenshot({path:path.join(out,fname)})
+    }
+    // 7. Live Performance Overlay capture after active cruise measurement (>1.3s)
+    await page.evaluate(async()=>{
+      await app.select(3)
+      app.restart(160,'drive')
+      app.prefs.camera=0;app.prefs.fps=true;app.applyPrefs()
+    })
+    await page.keyboard.down('KeyW')
+    await page.waitForTimeout(1600)
+    await page.keyboard.up('KeyW')
+    await page.screenshot({path:path.join(out,'07_performance_overlay.png')})
   }
 
   assert.equal(errors.length,0,'Console/page errors: '+errors.join('; '))

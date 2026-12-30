@@ -21,7 +21,7 @@ while((match=scan.exec(html))){
   ordered.add(name)
   const start=match.index+tag.length,end=html.indexOf('</script>',start)
   assert(end>start&&((end-start)%4===0),'base64 length '+name)
-  assert.equal(!!zipped,/\.(bin|car|js)$/.test(name))
+  assert.equal(!!zipped,/\.(bin|car|glb|js)$/.test(name))
   const node={
     textContent:html.slice(start,end),
     dataset:{file:name,type:mime},
@@ -42,7 +42,7 @@ const names=distFiles.filter(f=>f.isFile()).map(f=>path.relative('dist',path.joi
 const style=names.find(n=>n.endsWith('.css'))
 const js=names.find(n=>n.endsWith('.js'))
 assert.equal(names.filter(n=>n.endsWith('.js')).length,1,'unexpected external chunks')
-assert.deepEqual(new Set(names.filter(n=>!n.endsWith('.html')&&!n.endsWith('.css'))),ordered)
+assert.deepEqual(new Set(names.filter(n=>!n.split('/').some(p=>p.startsWith('.'))&&!n.endsWith('.html')&&!n.endsWith('.css')&&!/^[^/]+\.glb$/.test(n))),ordered)
 assert(html.includes('<style>'+await readFile('dist/'+style,'utf8')+'</style>'))
 assert(!/@import|url\(\s*['"]?https?:/.test(await readFile('dist/'+style,'utf8')))
 let entry,progress=0

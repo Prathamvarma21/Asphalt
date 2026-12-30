@@ -22,6 +22,10 @@ import {Landscape} from './landscape.js'
 import {corridor} from './road.js'
 import {RoadBands} from './road-bands.js'
 import {vehicleData,Motor,lineup} from './motor.js'
+import {roster} from './vehicles.js'
+import {loadGLBVehicleData,GLBMotor} from './asset-pipeline.js'
+import {PBREnvironmentRig} from './pbr-materials.js'
+import {loadDolomitesShowcase} from './dolomites-showcase.js'
 import {ContactTrails} from './contact-trails.js'
 import {Leaves} from './leaves.js'
 import {Rainfall} from './weather.js'
@@ -139,6 +143,8 @@ export class Renderer {
     this.preloadMaps=Object.keys(maps)
     this.rig=new LightRig(maps)
     this.u=this.rig.u
+    this.pbrRig=new PBREnvironmentRig()
+    this.pbrRig.attach(this.r,this.scene,this.u)
     this.soil=new SoilView(this.u)
     this.sky=makeSky(this.u)
     this.scene.add(this.sky)
@@ -147,9 +153,10 @@ export class Renderer {
     this.precipitation=new Rainfall(this.scene,this.u)
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
-    const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
+    const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast,dolomites]=await Promise.all([
       loadVillages(this.u,this.r),loadBridges(this.u),loadBasin(this.u),loadCockpit(this.u),
-      loadTunnels(this.u),loadFunivia(this.u),loadStella(this.u),loadForte(this.u),loadWings(this.u),loadPorto(this.u),loadIvy(this.u),loadSprigs(this.u,habitat),loadCascata(this.u),loadObservatory(this.u),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),loadCrinale(this.u),loadLampGlass(this.u),readRiva()
+      loadTunnels(this.u),loadFunivia(this.u),loadStella(this.u),loadForte(this.u),loadWings(this.u),loadPorto(this.u),loadIvy(this.u),loadSprigs(this.u,habitat),loadCascata(this.u),loadObservatory(this.u),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),loadCrinale(this.u),loadLampGlass(this.u),readRiva(),
+      loadDolomitesShowcase(this.u,this.pbrRig).catch(()=>null)
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
@@ -173,7 +180,9 @@ export class Renderer {
     this.basin=basin
     basin.crossings=bridges.root
     this.cockpit=cockpit
+    this.dolomites=dolomites
     this.scene.add(villages.root,bridges.root,basin.root,cockpit.root,tunnels.root,funivia.root,stella.root)
+    if(dolomites?.root)this.scene.add(dolomites.root)
     this.materials=surfaceMaterials(this.u)
     this.nature=new Nature(habitat,this.u,this.landscape,relief,strata,bankBeds)
     this.nature.view=this.view
@@ -206,8 +215,9 @@ export class Renderer {
     this.stream(0,true)
     notify()
   }
-  async changeCar(id,tint=lineup[id].tint){
-    if(!this.data[id])this.data[id]=await vehicleData(id)
+  async changeCar(id,tint=roster[id]?.tint??lineup[0].tint){
+    const spec=roster[id]
+    if(!this.data[id])this.data[id]=spec?.isGLB?await loadGLBVehicleData(spec):await vehicleData(id)
     prepareCoachView(this.data[id])
     this.crashes?.reset()
     this.cockpit?.repair?.()
@@ -222,24 +232,31 @@ export class Renderer {
     // CrashFX still owns and detaches the per-run deformed shell.
     let pair=this.garage.get(id)
     if(!pair){
-      const car=new Motor(this.data[id],this.u,common,tint,this.data[0])
+      const isGLB=!!this.data[id].isGLB
+      const lowQ=this.view===profiles[1]
+      const car=isGLB
+        ?new GLBMotor(this.data[id],this.u,common,tint,{pbrRig:this.pbrRig,lowQuality:lowQ})
+        :new Motor(this.data[id],this.u,common,tint,this.data[0])
       car.traverse(o=>o.layers.set(2))
       car.renderOrder=-40
-      // Match the exact shell projection, but run no paint, light or
-      // cabin shader behind the outer skin. The bias accommodates independent
-      // depth rounding in the colour program. Dented cars bypass this pass.
-      const z=new T.Mesh(car.shell.geometry,new T.ShaderMaterial({
-        side:T.DoubleSide,colorWrite:false,uniforms:car.params,
-        polygonOffset:true,polygonOffsetFactor:.23,polygonOffsetUnits:8,
-        vertexShader:car.material.vertexShader,
-        fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
-      }))
-      z.layers.set(9);z.visible=false;z.renderOrder=-35
-      z.name='Shell depth'
-      car.shell.add(z)
-      car.cover=z
+      if(!isGLB&&car.material?.vertexShader){
+        // Match the exact shell projection, but run no paint, light or
+        // cabin shader behind the outer skin. The bias accommodates independent
+        // depth rounding in the colour program. Dented cars bypass this pass.
+        const z=new T.Mesh(car.shell.geometry,new T.ShaderMaterial({
+          side:T.DoubleSide,colorWrite:false,uniforms:car.params,
+          polygonOffset:true,polygonOffsetFactor:.23,polygonOffsetUnits:8,
+          vertexShader:car.material.vertexShader,
+          fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
+        }))
+        z.layers.set(9);z.visible=false;z.renderOrder=-35
+        z.name='Shell depth'
+        car.shell.add(z)
+        car.cover=z
+      }
       // The puddle pass only needs a lighter silhouette.
-      const reflector=new Motor(this.trafficData[id],this.u,common,tint)
+      const reflectorData=this.trafficData[id]??this.trafficData[0]
+      const reflector=new Motor(reflectorData,this.u,common,tint)
       reflector.traverse(o=>o.layers.set(8))
       reflector.renderOrder=-38
       pair={car,reflector}
@@ -347,6 +364,7 @@ export class Renderer {
     this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
     const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
+    this.car.updateCockpit?.(s,this.cockpit?.imperial??true)
     setCoat(this.car.params,s)
     this.car.updateAero?.(s)
     this.car.updateMatrixWorld()
@@ -436,6 +454,31 @@ export class Renderer {
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
     this.u.eyePos.value.copy(cam.position)
     this.car.visible=!driving&&(!!orbit||glance||this.camIndex<3)
+    if(driving&&this.car.isGLB){
+      this.cockpit.root.visible=false
+      this.car.visible=true
+      cam.near=.045
+      const [ex,ey,ez]=this.car.data.cockpitEye??[-.355,1.032,.12]
+      const rootQ=this.car.quaternion.clone().multiply(this.car.shell.quaternion)
+      const rootP=this.car.shell.position.clone().applyQuaternion(this.car.quaternion).add(this.car.position)
+      if(seated){
+        cam.fov=clamp(seated.fov*Math.min(1.43,Math.max(1,1.327/cam.aspect)),18,77)
+        cam.position.set(seated.x,seated.y,seated.z).applyQuaternion(rootQ).add(rootP)
+        cam.rotation.set(-seated.pitch,-seated.azimuth,0,'YXZ')
+        cam.quaternion.premultiply(rootQ)
+      }else{
+        const turn=clamp((s.camYaw??s.yaw??0)-(s.yaw||0),-.22,.22)
+        const lat=clamp(s.ay||0,-14,14),lon=clamp(s.ax||0,-14,14)
+        const gl=glance?this.look.angle:0
+        cam.fov=defaultViews[4].fov
+        cam.position.set(ex-lat*.0005,ey-(s.heave||0)*.18,ez+lon*.0008).applyQuaternion(rootQ).add(rootP)
+        cam.rotation.set(-.05-(s.pitch||0)*.48,-turn*.28-gl*.78,-.45*(s.roll||0),'YXZ')
+        cam.quaternion.premultiply(rootQ)
+      }
+      cam.updateProjectionMatrix();cam.updateMatrixWorld()
+      this.u.eyePos.value.copy(cam.position)
+      return
+    }
     this.cockpit.root.visible=driving
     if(driving)this.cockpit.update(s,cam,this.car,seated,glance?this.look.angle:0)
   }
@@ -488,6 +531,7 @@ export class Renderer {
     }
     this.probeMark=d
     this.u.passId.value=0
+    this.pbrRig?.updateProbe(this.r,this.cubeTarget.texture,this.force,this.frame)
   }
   mirror(d){
     const u=this.u,cam=this.camera,c=this.mirrorCamera
@@ -533,6 +577,7 @@ export class Renderer {
     this.stream(d)
     this.barriers.apply(s.rails,this.chunks,this.index)
     this.rig.update(d,time)
+    this.pbrRig?.updateLights(d)
     this.u.timedRun.value=Number(!!(s.racing||s.competing))
     this.forte.update(d,time)
     this.cascade.update(d,this.nature.density)
@@ -543,6 +588,7 @@ export class Renderer {
     this.villages.update(d)
     this.funivia.update(d,time)
     this.stella.update(d,time)
+    this.dolomites?.update(d)
     const shutter=this.motion&&!still&&!orbit
     this.updateCar(s,shutter)
     this.cockpit.depthEnabled=this.cabinDepth!==false&&this.adaptive&&!still&&!orbit
@@ -607,9 +653,11 @@ export class Renderer {
     this.r.setRenderTarget(this.mainTarget)
     const restore=beginCoachView(this.car,this.camera,!around&&this.camIndex<2&&!still,this.crashes.player)
     const cover=this.car.cover
-    if(cover){
+    if(cover&&!this.car.isGLB&&this.car.shell?.geometry){
       cover.geometry=this.car.shell.geometry
       cover.visible=!!(this.bodyDepth!==false&&restore)
+    }else if(cover){
+      cover.visible=false
     }
     const combined=this.mergeStrips!==false&&this.adaptive&&!around&&!still
     if(combined)this.bands.begin(this.camera)

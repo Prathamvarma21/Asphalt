@@ -1,3 +1,4 @@
+import {hasAsset} from './asset.js'
 import {profiles,pixelBudget} from './fidelity.js'
 import {showPlates} from './plates.js'
 import {warmDevice,loaderProgress} from './warmup.js'
@@ -13,6 +14,7 @@ import {climate} from './climate.js'
 import {Renderer} from './renderer.js'
 import {Drive,TICK} from './drive.js'
 import {lineup,colours,paint} from './motor.js'
+import {roster,glbVehicles} from './vehicles.js'
 import {clamp,tunnelShade,sections} from './route.js'
 import {Input} from './input.js'
 import {HUD} from './hud.js'
@@ -25,15 +27,18 @@ const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
 function settings(){
+  const portableAvailable=!glbVehicles[0]?.modelUrl||hasAsset(glbVehicles[0].modelUrl)
+  const browserDefault=(!staging&&portableAvailable&&typeof WebGL2RenderingContext!=='undefined')?glbVehicles[0].id:0
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:browserDefault,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor()),
+    extraPaints:glbVehicles.map(v=>v.tint),extraDesigns:glbVehicles.map(()=>designFor())
   }
   if(staging)return p
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
-  const caps={layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
+  const caps={layout:1,difficulty:1,sky:2,weather:3,car:roster.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
   for(const key in p){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
@@ -42,8 +47,11 @@ function settings(){
       else p[key]=clamp(value,0,key==='best'?1e6:1)
     }
   }
+  if(roster[p.car]?.modelUrl&&!hasAsset(roster[p.car].modelUrl))p.car=browserDefault
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
+  p.extraPaints=p.extraPaints.map((col,i)=>normalizedPaint(colours,col,data.extraPaints?.[i]))
+  p.extraDesigns=p.extraDesigns.map((_,i)=>designFor(data.extraDesigns?.[i]))
   return p
 }
 function fatal(e){
@@ -184,9 +192,26 @@ export class Strada {
     this.menu.close()
     this.applyPrefs()
   }
+  paintOf(id=this.state.carId){
+    return id<lineup.length?this.prefs.paints[id]:(this.prefs.extraPaints?.[id-lineup.length]??roster[id]?.tint??0)
+  }
+  setPaintOf(id,value){
+    if(id<lineup.length)this.prefs.paints[id]=value
+    else{
+      this.prefs.extraPaints??=glbVehicles.map(v=>v.tint)
+      this.prefs.extraPaints[id-lineup.length]=value
+    }
+  }
+  designOf(id=this.state.carId){
+    if(id<lineup.length)return this.prefs.designs[id]
+    this.prefs.extraDesigns??=[designFor()]
+    return this.prefs.extraDesigns[id-lineup.length]??=designFor()
+  }
   async select(id){
+    const spec=roster[id]
+    if(!spec||(spec.modelUrl&&!hasAsset(spec.modelUrl)))return
     if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return
-    await this.game.changeCar(id,this.prefs.paints[id])
+    await this.game.changeCar(id,this.paintOf(id))
     this.state.select(id)
     this.prefs.car=id
     this.applyDesign()
@@ -195,9 +220,10 @@ export class Strada {
   }
   applyDesign(){
     const id=this.state.carId
-    this.game.car.setPaint(this.prefs.paints[id])
-    this.state.railPaint=paint(this.prefs.paints[id]).toArray()
-    this.game.car.setDesign(this.prefs.designs[id])
+    const p=this.paintOf(id)
+    this.game.car.setPaint(p)
+    this.state.railPaint=paint(p).toArray()
+    this.game.car.setDesign(this.designOf(id))
   }
   setPaint(){
     this.applyDesign()

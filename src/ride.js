@@ -6,13 +6,14 @@ import {bridges,clamp,mix,noise,ranges,smooth} from './route.js'
 const {abs,exp,max,min}=Math
 // Nominal speed at which a *deep* film starts to lift an unloaded tread.
 // The wide track rubber clears water less readily than the narrower tyres.
-const skimStart=[33,30.5,34]
+const skimStart=[33,30.5,34,31.5,29.5,30]
 
 // Match the STR1 hub coordinates and the additional 34 mm wet tread offset
 // in contact-trails. These positions are relative to the body origin, which
 // is slightly different from the centre of mass used in the yaw equation.
 const patches=[
-  [.842,-1.202,1.338], [.885,-1.317,1.453], [.823,-1.177,1.313]
+  [.842,-1.202,1.338], [.885,-1.317,1.453], [.823,-1.177,1.313],
+  [.835,-1.301,1.215], [.755,-1.701,1.701], [.85,-1.121,1.589]
 ].map(([hub,f,r])=>({x:Math.fround(hub)+.034,f:Math.fround(f),r:Math.fround(r)}))
 
 function wheel(x,z){

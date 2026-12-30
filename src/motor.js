@@ -19,9 +19,10 @@ export const lineup = [
 export const colours=[
   ['Titanium','#626a76'],['Vermilion','#ab1e0a'],['Giallo','#f2a218'],['Alpine','#0e5148'],
   ['Porcelain','#d6d3cc'],['Midnight','#15191f'],['Riviera','#184e8a'],['Barolo','#6f1223'],
+  ['Crimson','#e11d48'],
 ]
 export function paint(p){
-  const rgb=typeof p==='string'?p:colours[p][1]
+  const rgb=typeof p==='string'?p:(colours[p]?.[1]??colours[0][1])
   return new T.Color(rgb).convertLinearToSRGB()
 }
 export async function vehicleData(id,lite=false){

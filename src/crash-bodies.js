@@ -1,6 +1,6 @@
 import {Quaternion,Vector3} from 'three'
 import {clamp} from './route.js'
-import {lineup} from './motor.js'
+import {roster} from './vehicles.js'
 import {setup} from './chassis.js'
 import {skinFor,uncrumple} from './crash-skin.js'
 import {support,align} from './debris.js'
@@ -24,8 +24,8 @@ const cabins=[
 const hulls=Array.from({length:6},(_,index)=>{
   const id=index%3,{nose,tail}=setup[id]
   const cabin=cabins[index-3]
-  const width=lineup[id].edge-.011,roof=cabin?.roof??[1.313,1.251,1.274][id]
-  const shoulder=[.178,.137,.091][id]
+  const width=roster[id].edge-.011,roof=cabin?.roof??[1.313,1.251,1.274,1.273,1.153,1.083][id]
+  const shoulder=[.178,.137,.091,.165,.22,.14][id]??.15
   const planes=[]
   function plane(x,y,z,d){
     const len=sqrt(x*x+y*y+z*z)

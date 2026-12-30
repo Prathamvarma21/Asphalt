@@ -1,4 +1,4 @@
-import {lineup} from './motor.js'
+import {roster} from './vehicles.js'
 import {setup} from './chassis.js'
 import {impactRide} from './ride.js'
 import {LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
@@ -10,8 +10,8 @@ export const WRECK_DELTA_V=15
 // The solver uses (north,east) in metres and kg. A body's local frame uses
 // (forward,right). At the renderer boundary only, convert to (x, y, z).
 const hulls=setup.map((cfg,i)=>{
-  const w=lineup[i].edge-.011,n=cfg.nose-.028,b=cfg.tail-.018
-  const shoulder=i===0 ? .178:i===1 ? .137:.091
+  const w=roster[i].edge-.011,n=cfg.nose-.028,b=cfg.tail-.018
+  const shoulder=[.178,.137,.091,.165][i]??.15
   return [[n,-w+shoulder],[n,w-shoulder],[n-.298,w],[-b+.232,w],[-b,w-shoulder],[-b,-w+shoulder],[-b+.232,-w],[n-.298,-w]]
 })
 
@@ -20,7 +20,7 @@ function proxy(s,isPlayer){
   const id=isPlayer?s.carId:s.id
   const angle=heading(s.d)+s.yaw+(!isPlayer&&s.sign<0?PI:0)
   const c=cos(angle),r=sin(angle),u=isPlayer?s.vel:s.speed,v=s.sideVel
-  const mass=lineup[id].weight
+  const mass=roster[id].weight
   return {s,id,isPlayer,x:-pos.z,y:pos.x,c,r,im:1/mass,ii:1/(mass*setup[id].inertia),
     vx:c*u-r*v,vy:r*u+c*v,omega:s.rot}
 }
@@ -83,7 +83,7 @@ function local(a,x,y,nx,ny){
 // Each blow consumes a fraction of the remaining integrity.
 export function mechanicalDamage(s,id,point,dv){
   if(dv<=1.35)return
-  const [x,,z]=point,edge=lineup[id].edge
+  const [x,,z]=point,edge=roster[id].edge
   const corner=smooth(.29,.91,abs(x)/edge)
   const severity=smooth(1.35,13.4,dv)
   const tyres=s.tyreDamage??=[0,0,0,0]
@@ -124,7 +124,7 @@ function apply(a,x,y,jx,jy){
   s.sideVel+=v
   const lateral=-a.r*x+a.c*y,fore=a.c*x+a.r*y
   const cfg=setup[a.id]
-  const side=clamp(lateral/lineup[a.id].edge,-1,1)
+  const side=clamp(lateral/roster[a.id].edge,-1,1)
   const end=clamp(fore/(fore<0?cfg.tail:cfg.nose),-1,1)
   const roll=(v*.123-abs(u)*side*.038)*(cfg.height/.465)
   const pitch=(u*.061-abs(v)*end*.037)*(cfg.height/.465)
@@ -246,7 +246,7 @@ export function barrierContact(s,isPlayer=true,rails=s.rails){
   const width=roadWidth(s.d,side,rails)
   const id=isPlayer?s.carId:s.id
   const v=s.yaw+(!isPlayer&&s.sign<0?PI:0),c=cos(v),r=sin(v)
-  const upright=lineup[id].edge*abs(c)
+  const upright=roster[id].edge*abs(c)
   if(abs(s.l)+upright+2.42*abs(r)+.071<min(PAVE+.057,width))return
   // Arc curvature makes the rail stand closer to the front and rear
   // corners on the outside of a bend. Test each chamfer against that arc.

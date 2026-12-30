@@ -1,6 +1,11 @@
 // The portable build injects Blob URLs before the game module runs.
 // The regular website resolves the same paths relative to its index.
 function key(path){return path.replace(/^\.\//,'')}
+export function hasAsset(path){
+  if(!path)return true
+  const files=globalThis.__stradaFiles
+  return !files||Object.hasOwn(files,key(path))
+}
 export function asset(path){
   return globalThis.__stradaFiles?.[key(path)]??path
 }

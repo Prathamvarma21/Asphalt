@@ -1,4 +1,4 @@
-import {lineup} from './motor.js'
+import {roster} from './vehicles.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
 import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH} from './route.js'
@@ -19,7 +19,16 @@ export const setup=[
     corner:12.4,aero:.000196,delivery:.068,spring:1.115,brakes:.615,lock:.441,boost:.969},
   {wb:2.49,radius:.334,front:.484,height:.528,inertia:1.47,drive:0,
     nose:2.215,tail:2.208,redline:7440,gears:[82,133,191,243,292],
-    corner:10.1,aero:.000089,delivery:.235,spring:.873,brakes:.646,lock:.524,boost:.941}
+    corner:10.1,aero:.000089,delivery:.235,spring:.873,brakes:.646,lock:.524,boost:.941},
+  {wb:2.516,radius:.352,front:.45,height:.405,inertia:1.54,drive:0,
+    nose:2.38,tail:2.38,redline:8800,gears:[86,129,176,223,268,308],
+    corner:13.2,aero:.000245,delivery:.062,spring:1.18,brakes:.665,lock:.445,boost:.985},
+  {wb:3.402,radius:.354,front:.44,height:.31,inertia:1.42,drive:0,
+    nose:2.94,tail:2.46,redline:12000,gears:[112,162,214,264,306,338,358],
+    corner:15.4,aero:.000385,delivery:.048,spring:1.35,brakes:.72,lock:.42,boost:1.05},
+  {wb:2.71,radius:.355,front:.43,height:.415,inertia:1.63,drive:.32,
+    nose:2.35,tail:2.59,redline:8700,gears:[92,141,192,244,296,334,352],
+    corner:12.6,aero:.000192,delivery:.072,spring:1.12,brakes:.642,lock:.455,boost:1.01}
 ]
 
 export function setRatio(s,snap){
@@ -49,7 +58,7 @@ export function setRatio(s,snap){
   }
   if(next!==s.gear&&(snap||next===-1||s.gear===-1||s.shift<=0)){
     if(!snap&&speed>12&&next>0){
-      const length=next>s.gear?[.151,.092,.243][s.carId]:.126
+      const length=next>s.gear?([.151,.092,.243,.075,.045,.085][s.carId]??.151):.126
       s.shiftFrom=s.gear
       s.shift=s.shiftLength=length
       s.downshift=next<s.gear
@@ -163,7 +172,7 @@ export function resetChassis(s){
 // Relative yaw rotates the body from the centreline tangent. Turning on a
 // banked curve changes this tangent even with both wheels pointed straight.
 export function stepChassis(s,input,dt){
-  const cfg=setup[s.carId],car=lineup[s.carId]
+  const cfg=setup[s.carId],car=roster[s.carId]
   const auto=s.autopilot,tour=s.assist==='tour'
   const pilot=auto||tour
   const hand=s.wrecked?0:clamp(+input.hand||0,0,1)

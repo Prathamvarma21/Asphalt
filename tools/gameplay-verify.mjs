@@ -25,6 +25,10 @@ try{
   const url=new URL(host)
   url.searchParams.set('diagnostics','1')
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:25000})
+  if(saveShots){
+    await page.waitForFunction(()=>{const p=document.querySelector('#load .plate.visible');return p&&p.complete&&p.naturalWidth>0},null,{timeout:10000})
+    await page.screenshot({path:path.join(out,'00_start_screen.png')})
+  }
   await page.waitForFunction(()=>window.ready||document.querySelector('#load.error'),null,{polling:200,timeout:65000})
   assert(await page.evaluate(()=>!!window.ready),await page.locator('#loadMessage').textContent())
 
